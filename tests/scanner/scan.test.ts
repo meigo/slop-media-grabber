@@ -104,3 +104,19 @@ describe("parseSrcset", async () => {
     expect(parseSrcset("a.jpg, b.jpg 2x")).toEqual([{ url: "a.jpg" }, { url: "b.jpg" }]);
   });
 });
+
+describe("groups", () => {
+  it("finds from one img share a group; other elements get another", () => {
+    const found = scan(`<img src="a.jpg" srcset="a-300.jpg 300w, a-1200.jpg 1200w"><img src="b.jpg">`);
+    const g = (end: string) => found.find((f) => f.url.endsWith(end))?.group;
+    expect(g("a.jpg")).toBeDefined();
+    expect(g("a-300.jpg")).toBe(g("a.jpg"));
+    expect(g("a-1200.jpg")).toBe(g("a.jpg"));
+    expect(g("b.jpg")).not.toBe(g("a.jpg"));
+  });
+  it("picture sources share the group of their img", () => {
+    const found = scan(`<picture><source srcset="p.webp 800w"><img src="p.jpg"></picture>`);
+    expect(found[0].group).toBeDefined();
+    expect(found[0].group).toBe(found[1].group);
+  });
+});

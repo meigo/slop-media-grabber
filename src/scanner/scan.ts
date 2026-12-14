@@ -90,6 +90,14 @@ export function scanDocument(doc: Document, win: Window): FoundMedia[] {
     found.set(url, item);
   };
 
+  const groups = new WeakMap<Element, number>();
+  let nextGroup = 0;
+  const groupOf = (el: Element) => {
+    const key = el.closest("picture") ?? el;
+    if (!groups.has(key)) groups.set(key, nextGroup++);
+    return groups.get(key)!;
+  };
+
   const size = (w: number, h: number) => (w > 0 && h > 0 ? { width: w, height: h } : {});
 
   for (const meta of doc.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"], meta[property="og:video"]')) {
@@ -100,18 +108,20 @@ export function scanDocument(doc: Document, win: Window): FoundMedia[] {
 
   for (const img of doc.querySelectorAll("img")) {
     const alt = img.getAttribute("alt") || undefined;
-    add(img.currentSrc || img.getAttribute("src"), "image", "img", img, { ...size(img.naturalWidth, img.naturalHeight), alt });
-    add(img.getAttribute("src"), "image", "img", img, { alt });
-    for (const c of parseSrcset(img.getAttribute("srcset") ?? "")) add(c.url, "image", "srcset", img, { width: c.width, alt });
+    const group = groupOf(img);
+    add(img.currentSrc || img.getAttribute("src"), "image", "img", img, { ...size(img.naturalWidth, img.naturalHeight), alt, group });
+    add(img.getAttribute("src"), "image", "img", img, { alt, group });
+    for (const c of parseSrcset(img.getAttribute("srcset") ?? "")) add(c.url, "image", "srcset", img, { width: c.width, alt, group });
   }
 
   for (const source of doc.querySelectorAll("picture source[srcset]")) {
-    for (const c of parseSrcset(source.getAttribute("srcset") ?? "")) add(c.url, "image", "picture", source, { width: c.width });
+    const group = groupOf(source);
+    for (const c of parseSrcset(source.getAttribute("srcset") ?? "")) add(c.url, "image", "picture", source, { width: c.width, group });
   }
 
   for (const media of doc.querySelectorAll<HTMLMediaElement>("video, audio")) {
     const kind: MediaKind = media.tagName === "VIDEO" ? "video" : "audio";
-    const dims = media instanceof HTMLVideoElement ? size(media.videoWidth, media.videoHeight) : {};
+    const dims = { ...(media instanceof HTMLVideoElement ? size(media.videoWidth, media.videoHeight) : {}), group: groupOf(media) };
     add(media.getAttribute("src"), kind, kind, media, dims);
     if (media.currentSrc) add(media.currentSrc, kind, kind, media, dims);
     for (const s of media.querySelectorAll("source[src]")) add(s.getAttribute("src"), kind, kind, media, dims);
