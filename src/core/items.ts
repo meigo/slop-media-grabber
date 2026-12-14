@@ -2,6 +2,13 @@ import { rewriteFound } from "../rules/index";
 import type { FoundMedia, MediaItem, ResolvedMedia, ScanResult } from "../shared/types";
 
 const area = (i: { width?: number; height?: number }) => (i.width ?? 0) * (i.height ?? i.width ?? 0);
+
+/** b is bigger than a: by area when both have width and height, else by width (srcset finds have only a width). */
+function bigger(b: MediaItem, a: MediaItem): boolean {
+  const full = (i: MediaItem) => i.width !== undefined && i.height !== undefined;
+  if (full(a) && full(b)) return area(b) > area(a);
+  return (b.width ?? 0) > (a.width ?? 0);
+}
 const unique = (xs: string[]) => [...new Set(xs)];
 
 /** Folds incoming into existing: same picture → keep the larger version, the existing tile's place and look. */
@@ -9,17 +16,31 @@ function mergeOne(a: MediaItem, b: MediaItem): MediaItem {
   const merged: MediaItem = { ...a, aliases: unique([...a.aliases, ...b.aliases]) };
   // A full-size copy beats a thumbnail even before its size is known (e.g. Flickr's hidden hi-res copy).
   const upgrade = b.status === "full" && a.status !== "full";
-  if (upgrade || area(b) > area(a)) {
+  if (upgrade || bigger(b, a)) {
     merged.url = b.url;
     merged.candidates = unique([...b.candidates, ...a.candidates]);
-    merged.width = b.width;
-    merged.height = b.height;
+    // Same file seen again with less size information (srcset: width only): keep what was measured.
+    const sameFile = b.url === a.url && b.height === undefined;
+    merged.width = sameFile ? a.width : b.width;
+    merged.height = sameFile ? a.height : b.height;
   }
   if (b.status === "full" && a.status !== "full") {
     merged.status = "full";
     delete merged.postUrl;
   }
   return merged;
+}
+
+/** Applies a measurement unless the item has moved on to another URL since it started (a lookup or merge upgraded it). */
+export function applyMeasured(
+  items: MediaItem[],
+  key: string,
+  startedUrl: string,
+  r: Pick<MediaItem, "url" | "width" | "height">,
+): MediaItem[] {
+  const current = items.find((i) => i.key === key);
+  if (!current || current.url !== startedUrl) return items;
+  return items.map((i) => (i === current ? { ...i, ...r } : i));
 }
 
 export function mergeItems(existing: MediaItem[], incoming: MediaItem[]): MediaItem[] {

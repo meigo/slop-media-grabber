@@ -65,7 +65,9 @@ export const instagram: SiteRule = {
   rewrite(found, pageUrl) {
     const key = fileKey(found.url);
     if (!key) return null;
-    if (found.postUrl && POST.test(found.postUrl) && !POST.test(pageUrl)) {
+    // A thumbnail of another post (a grid, or "More posts" under a post) needs a lookup; the viewed post's own picture doesn't.
+    const linked = found.postUrl ? POST.exec(found.postUrl)?.[1] : undefined;
+    if (found.postUrl && linked && linked !== POST.exec(pageUrl)?.[1]) {
       return { key, candidates: [found.url], full: false, postUrl: found.postUrl };
     }
     return { key, candidates: [found.url], full: true };

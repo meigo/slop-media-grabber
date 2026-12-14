@@ -11,11 +11,19 @@ export async function createUniqueDir(root: FileSystemDirectoryHandle, name: str
   }
 }
 
+/** Writes a new file; if writing fails, nothing is left behind (no empty file to clash with a retry). */
 export async function writeFile(dir: FileSystemDirectoryHandle, name: string, data: Blob): Promise<void> {
   const handle = await dir.getFileHandle(name, { create: true });
-  const writable = await handle.createWritable();
-  await writable.write(data);
-  await writable.close();
+  let writable: FileSystemWritableFileStream | null = null;
+  try {
+    writable = await handle.createWritable();
+    await writable.write(data);
+    await writable.close();
+  } catch (e) {
+    await writable?.abort().catch(() => {});
+    await dir.removeEntry(name).catch(() => {});
+    throw e;
+  }
 }
 
 export async function existingNames(dir: FileSystemDirectoryHandle): Promise<Set<string>> {

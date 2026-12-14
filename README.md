@@ -61,6 +61,13 @@ override that (it passes `saveAs: false`, which Chrome ignores while the setting
 - **Tiles that say "thumbnail only · retry"**: the lookup for the full-size file failed. The source tab
   must still be open on the same page. Site rules can also break when a site changes (see below).
 
+## What it doesn't collect
+
+Only files the page itself shows or links to. Files that a site hands out through its own download button
+(stock sites such as Vecteezy or Freepik offering SVG/EPS, licence- or sign-in-gated downloads) are never on
+the page, so they don't appear; the gallery offers the preview image instead. Use the site's button for
+those. Streamed video (YouTube-style) isn't collected either.
+
 ## Site rules
 
 `src/rules/`: Pinterest (originals), ArtStation (4k/large, project lookup), Flickr (largest size from the

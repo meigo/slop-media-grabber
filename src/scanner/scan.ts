@@ -29,8 +29,9 @@ export function kindFromUrl(url: string): MediaKind | null {
 }
 
 /** Only plain http(s) files and inline-SVG data URLs can be saved; streams and blobs can't. */
-function saveable(url: string): boolean {
-  if (url.startsWith("data:")) return url.startsWith("data:image/svg+xml");
+function saveable(url: string, source: FoundSource): boolean {
+  // data: only for inline <svg> elements. An <img> with an SVG data URL is a lazy-load placeholder.
+  if (url.startsWith("data:")) return source === "svg" && url.startsWith("data:image/svg+xml");
   if (!/^https?:/i.test(url)) return false;
   return !STREAM_EXT.includes(extensionOf(url));
 }
@@ -76,7 +77,7 @@ export function scanDocument(doc: Document, win: Window): FoundMedia[] {
 
   const add = (raw: string | null | undefined, kind: MediaKind, source: FoundSource, el: Element | null, extra: Partial<FoundMedia> = {}) => {
     const url = raw?.startsWith("data:") ? raw : abs(raw);
-    if (!url || !saveable(url)) return;
+    if (!url || !saveable(url, source)) return;
     const existing = found.get(url);
     if (existing) {
       existing.width ??= extra.width;

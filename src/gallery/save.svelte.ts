@@ -41,9 +41,10 @@ export class SaveFlow {
   progress = $state<SaveProgress | null>(null);
   running = $state(false);
   error = $state<string | null>(null);
-  /** Where the last save went, for Retry failed. */
-  private lastDir: FileSystemDirectoryHandle | null = null;
-  private lastItems: MediaItem[] = [];
+  /** The last save, kept together so Retry failed and its summary refer to it, not to today's checkbox. */
+  last = $state<{ mode: "folder" | "downloads"; where: string; dir: FileSystemDirectoryHandle | null; items: MediaItem[] } | null>(
+    null,
+  );
 
   step: SaveStep = $derived(
     this.downloadsMode
@@ -96,15 +97,18 @@ export class SaveFlow {
     if (this.running || !items.length) return;
     this.running = true;
     this.error = null;
-    this.lastItems = items;
+    this.progress = null;
+    this.last = null;
     const onProgress = (p: SaveProgress) => (this.progress = { ...p, failed: [...p.failed] });
     try {
       if (this.downloadsMode) {
-        this.lastDir = null;
+        this.last = { mode: "downloads", where: "Downloads/Slop Refs", dir: null, items };
         await saveToDownloads(items, folderName, download, onProgress, waitForDownload);
       } else if (this.root) {
-        const result = await saveToFolder(items, this.root, folderName, (u, o) => fetch(u, o), onProgress);
-        this.lastDir = await this.root.getDirectoryHandle(result.folderName);
+        const root = this.root;
+        this.last = { mode: "folder", where: root.name, dir: null, items };
+        const result = await saveToFolder(items, root, folderName, (u, o) => fetch(u, o), onProgress);
+        this.last = { ...this.last, dir: await root.getDirectoryHandle(result.folderName) };
       }
     } catch (e) {
       // Usually the folder was moved or permission was revoked: ask again next time.
@@ -116,20 +120,23 @@ export class SaveFlow {
   }
 
   async retryFailed(): Promise<void> {
+    const last = this.last;
     const failed = new Set(this.progress?.failed.map((f) => f.key));
-    const items = this.lastItems.filter((i) => failed.has(i.key));
-    if (!items.length || this.running) return;
+    const items = last?.items.filter((i) => failed.has(i.key)) ?? [];
+    if (!last || !items.length || this.running) return;
+    if (last.mode === "folder" && (!last.dir || !this.root)) return;
     this.running = true;
     this.error = null;
     const folderName = this.progress!.folderName;
     const onProgress = (p: SaveProgress) => (this.progress = { ...p, failed: [...p.failed] });
     try {
-      if (this.downloadsMode || !this.lastDir || !this.root) {
+      // Same destination as the save being retried, whatever the Downloads mode checkbox says now.
+      if (last.mode === "downloads") {
         await saveToDownloads(items, folderName, download, onProgress, waitForDownload);
       } else {
-        await saveToFolder(items, this.root, folderName, (u, o) => fetch(u, o), onProgress, { dir: this.lastDir });
+        await saveToFolder(items, this.root!, folderName, (u, o) => fetch(u, o), onProgress, { dir: last.dir! });
       }
-      this.lastItems = items;
+      this.last = { ...last, items };
     } catch (e) {
       this.error = message(e);
     } finally {

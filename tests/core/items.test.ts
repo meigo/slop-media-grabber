@@ -156,3 +156,28 @@ describe("flickr regression", () => {
     expect(merged.postUrl).toBeUndefined();
   });
 });
+
+describe("review 2: sizes and stale measurements", () => {
+  it("#8 a width-only rescan of the same url keeps the measured height", () => {
+    const measured = item({ key: "k", url: "https://x.com/a-1600.jpg", width: 1600, height: 900 });
+    const rescan = item({ key: "k", url: "https://x.com/a-1600.jpg", width: 1600 });
+    expect(mergeItems([measured], [rescan])[0]).toMatchObject({ width: 1600, height: 900 });
+  });
+  it("#8 width-only finds still compare by width", () => {
+    const small = item({ key: "k", url: "https://x.com/a-400.jpg", width: 400 });
+    const big = item({ key: "k", url: "https://x.com/a-1600.jpg", width: 1600 });
+    expect(mergeItems([small], [big])[0].url).toBe("https://x.com/a-1600.jpg");
+  });
+  it("#3 a measurement started on a url the item no longer has is dropped", async () => {
+    const { applyMeasured } = await import("../../src/core/items");
+    const upgraded = [item({ key: "flickr:1", url: "https://x.com/1_k.jpg", candidates: ["https://x.com/1_k.jpg"] })];
+    const out = applyMeasured(upgraded, "flickr:1", "https://x.com/1_b.jpg", { url: "https://x.com/1_b.jpg", width: 1024, height: 683 });
+    expect(out).toBe(upgraded);
+  });
+  it("#3 a current measurement is applied", async () => {
+    const { applyMeasured } = await import("../../src/core/items");
+    const items = [item({ key: "k", url: "https://x.com/a.jpg" })];
+    const out = applyMeasured(items, "k", "https://x.com/a.jpg", { url: "https://x.com/a.jpg", width: 10, height: 20 });
+    expect(out[0]).toMatchObject({ width: 10, height: 20 });
+  });
+});

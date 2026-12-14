@@ -83,9 +83,18 @@ export async function saveToDownloads(
   for (const [i, item] of items.entries()) {
     try {
       const name = uniqueName(fileNameFor(item, i + 1), taken);
-      const id = await download({ url: item.url, filename: `Slop Refs/${folderName}/${name}`, conflictAction: "uniquify", saveAs: false });
-      const interrupted = await waitForEnd(id);
-      if (interrupted) throw new Error(interrupted);
+      // Like saveToFolder: item.url may be a guess (ArtStation 4k), so fall back to the other candidates.
+      let error: string | null = "no URL";
+      for (const url of [...new Set([item.url, ...item.candidates])]) {
+        try {
+          const id = await download({ url, filename: `Slop Refs/${folderName}/${name}`, conflictAction: "uniquify", saveAs: false });
+          error = await waitForEnd(id);
+        } catch (e) {
+          error = message(e);
+        }
+        if (!error) break;
+      }
+      if (error) throw new Error(error);
     } catch (e) {
       progress.failed.push({ key: item.key, error: message(e) });
     }

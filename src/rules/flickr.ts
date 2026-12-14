@@ -61,7 +61,8 @@ export const flickr: SiteRule = {
     const [, server, id, secret, size = "", ext] = m;
     const key = `flickr:${id}`;
     if (!SHARED_SECRET_SIZES.has(size.toLowerCase())) return { key, candidates: [found.url], full: true };
-    const candidates = [`https://live.staticflickr.com/${server}/${id}_${secret}_b.${ext}`];
+    // _b first; the size the page showed as the fallback (photos under 1024 px have no _b file).
+    const candidates = [...new Set([`https://live.staticflickr.com/${server}/${id}_${secret}_b.${ext}`, found.url])];
     const post = [found.postUrl, pageUrl].find((u) => u && PAGE.exec(u)?.[1] === id);
     return post ? { key, candidates, full: false, postUrl: post } : { key, candidates, full: true };
   },

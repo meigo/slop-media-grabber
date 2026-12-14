@@ -187,3 +187,11 @@ describe("vectorstock regression", () => {
     expect(scanDocument(document, window)).toHaveLength(1);
   });
 });
+
+describe("review 2: lazy-load placeholders (#1)", () => {
+  it("an img whose src is an SVG data url (a lazy-load placeholder) is not offered", () => {
+    const ph = `data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='1200'%20height='800'%3E%3C/svg%3E`;
+    expect(scan(`<img src="${ph}" data-lazy-src="real.jpg">`).map((f) => f.url)).toEqual([]);
+    expect(scan(`<img srcset="${ph} 1200w">`)).toEqual([]);
+  });
+});

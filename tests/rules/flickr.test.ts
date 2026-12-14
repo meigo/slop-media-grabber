@@ -16,7 +16,10 @@ describe("flickr rule", () => {
     const r = flickr.rewrite(f("https://live.staticflickr.com/65535/55705779546_e019b64a02_m.jpg", { postUrl: PHOTO_PAGE }), "https://www.flickr.com/explore");
     expect(r).toEqual({
       key: "flickr:55705779546",
-      candidates: ["https://live.staticflickr.com/65535/55705779546_e019b64a02_b.jpg"],
+      candidates: [
+        "https://live.staticflickr.com/65535/55705779546_e019b64a02_b.jpg",
+        "https://live.staticflickr.com/65535/55705779546_e019b64a02_m.jpg",
+      ],
       full: false,
       postUrl: PHOTO_PAGE,
     });
@@ -24,7 +27,10 @@ describe("flickr rule", () => {
 
   it("the size-less url (500px) is handled too", () => {
     const r = flickr.rewrite(f("https://live.staticflickr.com/65535/55705779546_e019b64a02.jpg", { postUrl: PHOTO_PAGE }), "");
-    expect(r?.candidates).toEqual(["https://live.staticflickr.com/65535/55705779546_e019b64a02_b.jpg"]);
+    expect(r?.candidates).toEqual([
+      "https://live.staticflickr.com/65535/55705779546_e019b64a02_b.jpg",
+      "https://live.staticflickr.com/65535/55705779546_e019b64a02.jpg",
+    ]);
   });
 
   it("on the photo's own page, the page is the post", () => {

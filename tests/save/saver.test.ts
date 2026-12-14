@@ -163,3 +163,23 @@ describe("review fixes", () => {
     expect(result.failed).toEqual([{ key: "z", error: "NETWORK_FAILED" }]);
   });
 });
+
+describe("review 2", () => {
+  it("#4 downloads mode tries the next candidate when a download is interrupted", async () => {
+    const calls: string[] = [];
+    const download = vi.fn(async (o: chrome.downloads.DownloadOptions) => (calls.push(o.url), calls.length));
+    const waitForEnd = vi.fn(async (id: number) => (id === 1 ? "SERVER_BAD_CONTENT" : null));
+    const it4k = item({ key: "a", url: "https://x.com/4k/a.jpg", candidates: ["https://x.com/4k/a.jpg", "https://x.com/large/a.jpg"] });
+    const result = await saveToDownloads([it4k], "Ref", download as unknown as typeof chrome.downloads.download, () => {}, waitForEnd);
+    expect(calls).toEqual(["https://x.com/4k/a.jpg", "https://x.com/large/a.jpg"]);
+    expect(result.failed).toEqual([]);
+  });
+
+  it("#10 a write that fails half way leaves no empty file behind", async () => {
+    const root = new FakeDir("root");
+    root.failWrites = true;
+    const result = await saveToFolder([item({ key: "a", url: "https://x.com/photo.jpg" })], asHandle(root), "Ref", okFetch(), () => {});
+    expect(result.failed).toHaveLength(1);
+    expect(((await root.getDirectoryHandle("Ref")) as FakeDir).files()).toEqual([]);
+  });
+});

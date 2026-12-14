@@ -96,3 +96,14 @@ describe("instagram rule", () => {
     await expect(instagram.lookup!("https://www.instagram.com/someone/", vi.fn())).rejects.toThrow();
   });
 });
+
+describe("review 2: other posts on a post page (#2)", () => {
+  it("on post AAA, a thumbnail linking to post BBB still needs a lookup", () => {
+    const r = instagram.rewrite(f(CDN, { postUrl: "https://www.instagram.com/p/BBBBBBBBBBB/" }), "https://www.instagram.com/p/AAAAAAAAAAA/");
+    expect(r).toMatchObject({ full: false, postUrl: "https://www.instagram.com/p/BBBBBBBBBBB/" });
+  });
+  it("on post AAA, its own picture (linking to AAA) is full", () => {
+    const r = instagram.rewrite(f(CDN, { postUrl: "https://www.instagram.com/p/AAAAAAAAAAA/" }), "https://www.instagram.com/p/AAAAAAAAAAA/");
+    expect(r).toMatchObject({ full: true });
+  });
+});

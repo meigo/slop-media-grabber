@@ -66,7 +66,7 @@
       </div>
     {:else if finished}
       <p class="text-neutral-300">
-        Saved {p.total - p.failed.length} to {flow.downloadsMode ? "Downloads/Slop Refs" : flow.root?.name}/{p.folderName}
+        Saved {p.total - p.failed.length} to {flow.last?.where}/{p.folderName}
         {#if p.failed.length}
           · <span class="text-amber-400">{p.failed.length} failed</span>
           <button class="text-violet-300 hover:underline" onclick={() => flow.retryFailed()}>Retry failed</button>

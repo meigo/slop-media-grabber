@@ -13,6 +13,8 @@ export class FakeDir {
   readonly kind = "directory";
   children = new Map<string, FakeDir | FakeFile>();
   name: string;
+  /** Test switch: writes in this directory and its new subdirectories throw (e.g. disk full). */
+  failWrites = false;
   constructor(name: string) {
     this.name = name;
   }
@@ -28,6 +30,7 @@ export class FakeDir {
     if (found) throw new DOMException("not a directory", "TypeMismatchError");
     if (!opts.create) throw new DOMException("not found", "NotFoundError");
     const dir = new FakeDir(name);
+    dir.failWrites = this.failWrites;
     this.children.set(name, dir);
     return dir;
   }
@@ -41,6 +44,7 @@ export class FakeDir {
       this.children.set(name, file);
     }
     const f = file;
+    const failWrites = this.failWrites;
     return {
       kind: "file",
       name,
@@ -48,14 +52,20 @@ export class FakeDir {
         let data: Blob | null = null;
         return {
           async write(blob: Blob) {
+            if (failWrites) throw new DOMException("disk full", "QuotaExceededError");
             data = blob;
           },
+          async abort() {},
           async close() {
             f.data = data;
           },
         };
       },
     };
+  }
+
+  async removeEntry(name: string) {
+    for (const k of this.children.keys()) if (k.toLowerCase() === name.toLowerCase()) this.children.delete(k);
   }
 
   async *keys() {

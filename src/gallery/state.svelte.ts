@@ -1,7 +1,7 @@
 import { SvelteSet } from "svelte/reactivity";
 import { DEFAULT_FILTERS, initialSelection, visibleItems, type Filters } from "../core/filters";
 import { sanitizeFolderName } from "../core/filenames";
-import { buildItems, expandItem, mergeItems } from "../core/items";
+import { applyMeasured, buildItems, expandItem, mergeItems } from "../core/items";
 import { LookupQueue } from "../core/lookupQueue";
 import { pageFetch, scanTab, scrollTab, SOURCE_TAB_GONE, SOURCE_TAB_MOVED, tabUrl } from "../chrome/tab";
 import { samePage } from "../core/page";
@@ -86,7 +86,12 @@ export class Gallery {
       const item = this.items.find((i) => i.key === key);
       if (item) {
         const r = await measure(item);
-        if (r) this.update(key, r);
+        if (r) {
+          // The URL that loaded counts as measured too, so Load more doesn't fetch it again.
+          this.measured.add(r.url);
+          // Dropped if a lookup or merge gave the item another URL while this ran.
+          this.items = applyMeasured(this.items, key, item.url, r);
+        }
       }
     } finally {
       this.measuring--;
