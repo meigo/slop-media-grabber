@@ -145,3 +145,13 @@ describe("inline svg icons", () => {
     expect(icon).toMatchObject({ width: 20, height: 20 });
   });
 });
+
+describe("pinterest regression", () => {
+  it("a 0×0 svg holding ad label text is skipped", () => {
+    expect(
+      scan(
+        `<svg aria-hidden="true" height="0" width="0" style="position: absolute;" xmlns="http://www.w3.org/2000/svg"><text id="jhgfy8ju">Temu_Estonia</text><text id="suaja66h" style="fill: var(--sema-color-text-subtle);"></text></svg>`,
+      ),
+    ).toEqual([]);
+  });
+});
