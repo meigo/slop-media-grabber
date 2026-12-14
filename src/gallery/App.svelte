@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Lightbox from "./Lightbox.svelte";
   import SaveBar from "./SaveBar.svelte";
   import Tile from "./Tile.svelte";
   import Toolbar from "./Toolbar.svelte";
@@ -40,11 +41,15 @@
     {:else}
       <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
         {#each g.visible as item (item.key)}
-          <Tile {item} selected={g.selected.has(item.key)} ontoggle={(shift) => g.toggle(item.key, shift)} onretry={() => g.resolve(item.key)} />
+          <Tile {item} selected={g.selected.has(item.key)} ontoggle={(shift) => g.toggle(item.key, shift)} onretry={() => g.resolve(item.key)}
+            onopen={() => (g.lightbox = { key: item.key, index: g.visible.indexOf(item) })}
+          />
         {/each}
       </div>
     {/if}
   </main>
+
+  <Lightbox {g} />
 
   <footer class="border-t border-neutral-800 px-4 py-3">
     <SaveBar {flow} items={g.toSave} bind:folderName={g.folderName} {blocked} />

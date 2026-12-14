@@ -7,7 +7,8 @@
     selected,
     ontoggle,
     onretry,
-  }: { item: MediaItem; selected: boolean; ontoggle: (shift: boolean) => void; onretry: () => void } = $props();
+    onopen,
+  }: { item: MediaItem; selected: boolean; ontoggle: (shift: boolean) => void; onretry: () => void; onopen: () => void } = $props();
 
   const fileName = $derived(displayName(item.url));
   const type = $derived(fileType(item));
@@ -26,9 +27,12 @@
     : 'hover:outline hover:outline-neutral-600'}"
   onclick={(e) => ontoggle(e.shiftKey)}
   onkeydown={(e) => {
-    if (e.key === " " || e.key === "Enter") {
+    if (e.key === " ") {
       e.preventDefault();
       ontoggle(e.shiftKey);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      onopen();
     }
   }}
   title={fileName}
@@ -67,6 +71,16 @@
       >
     {/if}
   </div>
+
+  <button
+    class="absolute top-1.5 left-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-sm text-white opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-black/80"
+    title="Preview (Enter)"
+    aria-label="Preview"
+    onclick={(e) => {
+      e.stopPropagation();
+      onopen();
+    }}>⤢</button
+  >
 
   {#if selected}
     <span class="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-violet-400 text-xs font-bold text-neutral-950">✓</span>

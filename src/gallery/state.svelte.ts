@@ -24,6 +24,8 @@ export class Gallery {
   error = $state<string | null>(null);
   scanning = $state(true);
   loadingMore = $state(false);
+  /** Open preview: the item's key, and where it was in the visible list (for when it goes away). */
+  lightbox = $state<{ key: string; index: number } | null>(null);
 
   visible = $derived(visibleItems(this.items, this.filters));
   /** What Save writes: ticked and currently shown. */
