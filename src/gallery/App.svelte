@@ -14,7 +14,6 @@
     void flow.init();
   });
 
-  // Hooked up by the lookup task; for now nothing is resolving.
   const blocked = $derived(g.toSave.some((i) => i.status === "resolving") ? "Waiting for full-size lookups…" : null);
 </script>
 
@@ -41,7 +40,7 @@
     {:else}
       <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
         {#each g.visible as item (item.key)}
-          <Tile {item} selected={g.selected.has(item.key)} ontoggle={(shift) => g.toggle(item.key, shift)} onretry={() => {}} />
+          <Tile {item} selected={g.selected.has(item.key)} ontoggle={(shift) => g.toggle(item.key, shift)} onretry={() => g.resolve(item.key)} />
         {/each}
       </div>
     {/if}

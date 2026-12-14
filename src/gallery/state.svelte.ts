@@ -1,8 +1,10 @@
 import { SvelteSet } from "svelte/reactivity";
 import { DEFAULT_FILTERS, initialSelection, visibleItems, type Filters } from "../core/filters";
 import { sanitizeFolderName } from "../core/filenames";
-import { buildItems, mergeItems } from "../core/items";
-import { scanTab, scrollTab } from "../chrome/tab";
+import { buildItems, expandItem, mergeItems } from "../core/items";
+import { LookupQueue } from "../core/lookupQueue";
+import { pageFetch, scanTab, scrollTab, SOURCE_TAB_GONE } from "../chrome/tab";
+import { ruleById } from "../rules/index";
 import type { MediaItem } from "../shared/types";
 import { measure } from "./measure";
 
@@ -31,6 +33,7 @@ export class Gallery {
   private measured = new Set<string>();
   private measureQueue: string[] = [];
   private measuring = 0;
+  private queues = new Map<string, LookupQueue>();
 
   constructor(tabId: number) {
     this.tabId = tabId;
@@ -91,22 +94,52 @@ export class Gallery {
 
   toggle(key: string, shift: boolean): void {
     const select = !this.selected.has(key);
+    let keys = [key];
     if (shift && this.lastClicked) {
-      const keys = this.visible.map((i) => i.key);
-      const [a, b] = [keys.indexOf(this.lastClicked), keys.indexOf(key)].sort((x, y) => x - y);
-      if (a >= 0) {
-        for (const k of keys.slice(a, b + 1)) (select ? this.selected.add(k) : this.selected.delete(k));
-        this.lastClicked = key;
-        return;
-      }
+      const visible = this.visible.map((i) => i.key);
+      const [a, b] = [visible.indexOf(this.lastClicked), visible.indexOf(key)].sort((x, y) => x - y);
+      if (a >= 0) keys = visible.slice(a, b + 1);
     }
-    if (select) this.selected.add(key);
-    else this.selected.delete(key);
+    for (const k of keys) (select ? this.selected.add(k) : this.selected.delete(k));
+    if (select) this.lookUp(keys);
     this.lastClicked = key;
   }
 
   selectAll(): void {
     for (const i of this.visible) this.selected.add(i.key);
+    this.lookUp(this.visible.map((i) => i.key));
+  }
+
+  /** Ticked thumbnails with a post behind them: fetch the post for the full-size files. */
+  lookUp(keys: string[]): void {
+    for (const key of keys) {
+      const item = this.items.find((i) => i.key === key);
+      if (item?.status === "thumb" && item.postUrl) void this.resolve(key);
+    }
+  }
+
+  async resolve(key: string): Promise<void> {
+    const item = this.items.find((i) => i.key === key);
+    const rule = item && ruleById(item.site);
+    if (!item?.postUrl || !rule?.lookup) return;
+    const postUrl = item.postUrl;
+    let queue = this.queues.get(rule.id);
+    if (!queue) this.queues.set(rule.id, (queue = new LookupQueue(rule.lookupConcurrency ?? 2, rule.lookupDelayMs ?? 500)));
+    this.update(key, { status: "resolving" });
+    try {
+      const resolved = await queue.add(() => rule.lookup!(postUrl, (u, h) => pageFetch(this.tabId, u, h)));
+      if (!resolved.length) throw new Error("nothing found in the post");
+      const wasSelected = this.selected.has(key);
+      const before = new Set(this.items.map((i) => i.key));
+      this.items = expandItem(this.items, key, resolved, rule.id);
+      this.selected.delete(key);
+      const fresh = this.items.filter((i) => !before.has(i.key));
+      if (wasSelected) for (const r of resolved) this.selected.add(this.items.find((i) => i.aliases.includes(r.key))?.key ?? r.key);
+      this.queueMeasure(fresh);
+    } catch (e) {
+      this.update(key, { status: "failed" });
+      if (message(e) === SOURCE_TAB_GONE) this.error = SOURCE_TAB_GONE;
+    }
   }
 
   selectNone(): void {

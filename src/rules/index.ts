@@ -17,6 +17,10 @@ export function ruleFor(host: string): SiteRule | null {
   return rules.find((r) => r.matches(host)) ?? null;
 }
 
+export function ruleById(id: string): SiteRule | null {
+  return rules.find((r) => r.id === id) ?? null;
+}
+
 function hostOf(url: string): string {
   try {
     return new URL(url).host;
