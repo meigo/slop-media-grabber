@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { scanDocument } from "../../src/scanner/scan";
+
+const BASE = "https://example.com/gallery/page.html";
+
+function scan(html: string) {
+  document.head.innerHTML = "";
+  document.body.innerHTML = html;
+  return scanDocument(document, window);
+}
+
+beforeEach(() => {
+  // happy-dom: give the document a real base URL for relative resolution.
+  (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(BASE);
+});
+
+describe("scanDocument", () => {
+  it("img with srcset yields one find per candidate", () => {
+    const found = scan(`<img src="a.jpg" srcset="a-300.jpg 300w, a-1200.jpg 1200w">`);
+    const urls = found.map((f) => f.url);
+    expect(urls).toContain("https://example.com/gallery/a.jpg");
+    const big = found.find((f) => f.url.endsWith("a-1200.jpg"));
+    expect(big).toMatchObject({ width: 1200, source: "srcset", kind: "image" });
+  });
+
+  it("picture sources are collected", () => {
+    const found = scan(`<picture><source srcset="p.webp 800w"><img src="p.jpg"></picture>`);
+    expect(found.find((f) => f.url.endsWith("p.webp"))).toMatchObject({ source: "picture", width: 800 });
+    expect(found.some((f) => f.url.endsWith("p.jpg"))).toBe(true);
+  });
+
+  it("css background-image url is collected", () => {
+    const found = scan(`<div style="background-image:url('bg.jpg')"></div>`);
+    expect(found.find((f) => f.url.endsWith("bg.jpg"))).toMatchObject({ source: "css", kind: "image" });
+  });
+
+  it("video with direct src and source children, poster as image", () => {
+    const found = scan(`<video src="v.mp4" poster="poster.jpg"></video><video><source src="w.webm"></video>`);
+    expect(found.find((f) => f.url.endsWith("v.mp4"))).toMatchObject({ kind: "video", source: "video" });
+    expect(found.find((f) => f.url.endsWith("w.webm"))).toMatchObject({ kind: "video" });
+    expect(found.find((f) => f.url.endsWith("poster.jpg"))).toMatchObject({ kind: "image" });
+  });
+
+  it("audio with direct src", () => {
+    const found = scan(`<audio src="s.mp3"></audio>`);
+    expect(found.find((f) => f.url.endsWith("s.mp3"))).toMatchObject({ kind: "audio", source: "audio" });
+  });
+
+  it("blob and streaming urls are excluded", () => {
+    const found = scan(
+      `<video src="blob:https://example.com/1"></video><video><source src="s.m3u8"></video><video><source src="s.mpd?x=1"></video>`,
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("inline svg becomes a data url", () => {
+    const found = scan(`<svg width="40" height="40"><circle r="5"/></svg>`);
+    expect(found).toHaveLength(1);
+    expect(found[0].url.startsWith("data:image/svg+xml")).toBe(true);
+    expect(found[0]).toMatchObject({ source: "svg", kind: "image", width: 40, height: 40 });
+  });
+
+  it("non-svg data urls are excluded", () => {
+    const found = scan(`<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">`);
+    expect(found).toEqual([]);
+  });
+
+  it("og:image meta and link to image file", () => {
+    document.head.innerHTML = "";
+    document.body.innerHTML = `<a href="/big.png"><img src="/small.png"></a><a href="/page"><img src="/x.jpg"></a>`;
+    const meta = document.createElement("meta");
+    meta.setAttribute("property", "og:image");
+    meta.setAttribute("content", "/og.jpg");
+    document.head.appendChild(meta);
+    const found = scanDocument(document, window);
+    expect(found.find((f) => f.url === "https://example.com/og.jpg")).toMatchObject({ source: "meta" });
+    expect(found.find((f) => f.url === "https://example.com/big.png")).toMatchObject({ source: "link" });
+    expect(found.find((f) => f.url === "https://example.com/small.png")?.postUrl).toBe("https://example.com/big.png");
+    // Links to non-media pages are not finds, but still recorded as postUrl.
+    expect(found.some((f) => f.url === "https://example.com/page")).toBe(false);
+    expect(found.find((f) => f.url === "https://example.com/x.jpg")?.postUrl).toBe("https://example.com/page");
+  });
+
+  it("relative urls resolve against the page", () => {
+    const found = scan(`<img src="../img/r.jpg">`);
+    expect(found[0].url).toBe("https://example.com/img/r.jpg");
+  });
+
+  it("does not report the same url twice from the same source", () => {
+    const found = scan(`<img src="a.jpg"><img src="a.jpg">`);
+    expect(found.filter((f) => f.url.endsWith("a.jpg"))).toHaveLength(1);
+  });
+});
+
+describe("parseSrcset", async () => {
+  const { parseSrcset } = await import("../../src/scanner/scan");
+  it("keeps commas inside urls", () => {
+    expect(parseSrcset("https://c.com/w_300,h_200/a.jpg 300w, https://c.com/w_900,h_600/a.jpg 900w")).toEqual([
+      { url: "https://c.com/w_300,h_200/a.jpg", width: 300 },
+      { url: "https://c.com/w_900,h_600/a.jpg", width: 900 },
+    ]);
+  });
+  it("handles x descriptors and bare urls", () => {
+    expect(parseSrcset("a.jpg, b.jpg 2x")).toEqual([{ url: "a.jpg" }, { url: "b.jpg" }]);
+  });
+});
