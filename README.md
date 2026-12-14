@@ -5,7 +5,7 @@ looking at. Click the toolbar button: a gallery tab opens with every picture on 
 picture at the largest size found. Tick what you want, and it is saved into a new folder named after the
 page.
 
-Streamed video (YouTube, Vimeo, X) is not handled here; use slop-video-downloader for that.
+Streamed video (YouTube, Vimeo, X) is not handled.
 
 ## Build and install
 
@@ -88,7 +88,7 @@ npm run check     # svelte-check
 npm run build     # dist/: gallery + service worker, then the page scanner as a single IIFE
 ```
 
-The icon is the shared slop mark in this app's colour `#eb66ff` (`assets/icon.svg`). Regenerate the PNGs
+The icon is `assets/icon.svg` (colour `#eb66ff`). Regenerate the PNGs
 with:
 
 ```sh
