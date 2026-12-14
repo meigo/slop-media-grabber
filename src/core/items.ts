@@ -7,7 +7,9 @@ const unique = (xs: string[]) => [...new Set(xs)];
 /** Folds incoming into existing: same picture → keep the larger version, the existing tile's place and look. */
 function mergeOne(a: MediaItem, b: MediaItem): MediaItem {
   const merged: MediaItem = { ...a, aliases: unique([...a.aliases, ...b.aliases]) };
-  if (area(b) > area(a)) {
+  // A full-size copy beats a thumbnail even before its size is known (e.g. Flickr's hidden hi-res copy).
+  const upgrade = b.status === "full" && a.status !== "full";
+  if (upgrade || area(b) > area(a)) {
     merged.url = b.url;
     merged.candidates = unique([...b.candidates, ...a.candidates]);
     merged.width = b.width;

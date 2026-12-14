@@ -6,6 +6,8 @@ const IMAGE_EXT = ["jpg", "jpeg", "png", "gif", "webp", "avif", "svg", "bmp", "t
 const VIDEO_EXT = ["mp4", "webm", "mov", "m4v"];
 const AUDIO_EXT = ["mp3", "m4a", "ogg", "wav", "flac"];
 const STREAM_EXT = ["m3u8", "mpd"];
+/** CSS backgrounds on elements no larger than this (both sides) are treated as icons. */
+const SPRITE_BOX = 64;
 
 function extensionOf(url: string): string {
   try {
@@ -134,6 +136,9 @@ export function scanDocument(doc: Document, win: Window): FoundMedia[] {
     if (el.closest("svg")) continue;
     const bg = win.getComputedStyle(el).backgroundImage;
     if (!bg || bg === "none") continue;
+    // Icons are drawn as backgrounds of small elements, often from one big sprite sheet: skip those.
+    const box = el.getBoundingClientRect();
+    if (box.width <= SPRITE_BOX && box.height <= SPRITE_BOX) continue;
     for (const m of bg.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/g)) add(m[2], "image", "css", el);
   }
 

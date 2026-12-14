@@ -3,6 +3,11 @@ import { scanDocument } from "../../src/scanner/scan";
 
 const BASE = "https://example.com/gallery/page.html";
 
+/** happy-dom lays nothing out: give an element a rendered size. */
+function sized(el: Element, width: number, height: number) {
+  el.getBoundingClientRect = () => ({ width, height, top: 0, left: 0, right: width, bottom: height, x: 0, y: 0, toJSON() {} }) as DOMRect;
+}
+
 function scan(html: string) {
   document.head.innerHTML = "";
   document.body.innerHTML = html;
@@ -30,7 +35,9 @@ describe("scanDocument", () => {
   });
 
   it("css background-image url is collected", () => {
-    const found = scan(`<div style="background-image:url('bg.jpg')"></div>`);
+    document.body.innerHTML = `<div style="background-image:url('bg.jpg')"></div>`;
+    sized(document.querySelector("div")!, 300, 200);
+    const found = scanDocument(document, window);
     expect(found.find((f) => f.url.endsWith("bg.jpg"))).toMatchObject({ source: "css", kind: "image" });
   });
 
@@ -153,5 +160,18 @@ describe("pinterest regression", () => {
         `<svg aria-hidden="true" height="0" width="0" style="position: absolute;" xmlns="http://www.w3.org/2000/svg"><text id="jhgfy8ju">Temu_Estonia</text><text id="suaja66h" style="fill: var(--sema-color-text-subtle);"></text></svg>`,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("css sprites", () => {
+  it("a background on a small element (an icon drawn from a sprite sheet) is skipped", () => {
+    document.body.innerHTML = `<i style="background-image:url('sprite.png')"></i><div style="background-image:url('hero.jpg')"></div>`;
+    sized(document.querySelector("i")!, 16, 16);
+    sized(document.querySelector("div")!, 1200, 400);
+    const urls = scanDocument(document, window).map((f) => f.url);
+    expect(urls).toEqual(["https://example.com/gallery/hero.jpg"]);
+  });
+  it("a background on an element that isn't drawn is skipped", () => {
+    expect(scan(`<span style="background-image:url('hidden.png')"></span>`)).toEqual([]);
   });
 });

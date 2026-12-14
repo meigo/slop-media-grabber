@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { buildItems, expandItem, mergeItems } from "../../src/core/items";
+import { item } from "./helpers";
 import { clearRules, registerRule } from "../../src/rules/index";
 import type { FoundMedia, ScanResult } from "../../src/shared/types";
 
@@ -141,5 +142,17 @@ describe("review fixes", () => {
     const again = mergeItems(items, buildItems(s, 5));
     expect(again.map((i) => i.key)).toEqual(["img:1"]);
     expect(again[0].status).toBe("full");
+  });
+});
+
+describe("flickr regression", () => {
+  it("when a full-size copy merges into a thumbnail, the tile takes the full-size url even if its size is unknown", () => {
+    const thumb = item({ key: "flickr:1", url: "https://x.com/1_b.jpg", candidates: ["https://x.com/1_b.jpg"], width: 1024, height: 763, status: "thumb", postUrl: "https://x.com/p/1" });
+    const full = item({ key: "flickr:1", url: "https://x.com/1_k.jpg", candidates: ["https://x.com/1_k.jpg"], status: "full" });
+    const [merged] = mergeItems([thumb], [full]);
+    expect(merged).toMatchObject({ status: "full", url: "https://x.com/1_k.jpg" });
+    expect(merged.candidates).toEqual(["https://x.com/1_k.jpg", "https://x.com/1_b.jpg"]);
+    expect(merged.width).toBeUndefined();
+    expect(merged.postUrl).toBeUndefined();
   });
 });

@@ -52,6 +52,8 @@
     <span class="rounded bg-neutral-700 px-1">{type}</span>
     {#if item.status === "resolving"}
       <span class="ml-auto animate-pulse text-neutral-400">finding full size…</span>
+    {:else if item.status === "thumb" && item.postUrl}
+      <span class="ml-auto text-amber-400" title="Ticking it opens the post behind it and fetches the full-size file">tick for full size</span>
     {:else if item.status === "thumb"}
       <span class="ml-auto text-amber-400">thumbnail only</span>
     {:else if item.status === "failed"}

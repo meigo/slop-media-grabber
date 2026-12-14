@@ -61,7 +61,8 @@ export class Gallery {
     this.items = mergeItems(this.items, incoming);
     const fresh = this.items.filter((i) => !i.aliases.some((k) => before.has(k)));
     for (const key of initialSelection(fresh, this.filters)) this.selected.add(key);
-    this.queueMeasure(fresh);
+    // Merges can swap in a bigger URL on an existing tile; queueMeasure skips URLs already measured.
+    this.queueMeasure(this.items);
   }
 
   update(key: string, patch: Partial<MediaItem>): void {
