@@ -65,3 +65,17 @@ describe("uniqueName", () => {
     expect(uniqueName("Ref", taken)).toBe("Ref (2)");
   });
 });
+
+describe("review fixes", () => {
+  it("the fallback folder name is sanitised too", () => {
+    expect(sanitizeFolderName("", "localhost:5173")).toBe("localhost-5173");
+    expect(sanitizeFolderName("", "")).toBe("Media");
+  });
+  it("displayName never throws on malformed percent-encoding", async () => {
+    const { displayName } = await import("../../src/core/filenames");
+    expect(displayName("https://x.com/caf%E9.jpg")).toBe("caf%E9.jpg");
+    expect(displayName("https://x.com/100%.jpg")).toBe("100%.jpg");
+    expect(displayName("https://x.com/a%20b.jpg?x=1")).toBe("a b.jpg");
+    expect(displayName("data:image/svg+xml,%3Csvg%3E")).toBe("inline SVG");
+  });
+});

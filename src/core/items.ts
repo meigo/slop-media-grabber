@@ -73,10 +73,12 @@ export function expandItem(items: MediaItem[], key: string, resolved: ResolvedMe
   const before = items.slice(0, at);
   const after = items.slice(at + 1);
   const added: MediaItem[] = [];
-  for (const r of resolved) {
+  const replaced = items[at].aliases;
+  for (const [n, r] of resolved.entries()) {
     const item: MediaItem = {
       key: r.key,
-      aliases: [r.key],
+      // The first file also answers to the thumbnail's keys, so a later scan that sees the thumbnail again merges into it.
+      aliases: n === 0 ? [r.key, ...replaced.filter((k) => k !== r.key)] : [r.key],
       kind: r.kind,
       site,
       displayUrl: r.candidates[0],

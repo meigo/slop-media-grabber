@@ -37,8 +37,18 @@ function truncate(s: string, max: number): string {
 }
 
 export function sanitizeFolderName(title: string, fallback: string): string {
-  const name = truncate(clean(title), 100);
-  return name || fallback;
+  return truncate(clean(title), 100) || truncate(clean(fallback), 100) || "Media";
+}
+
+/** File name to show for a URL; never throws on malformed percent-encoding. */
+export function displayName(url: string): string {
+  if (url.startsWith("data:")) return "inline SVG";
+  const name = url.split(/[?#]/)[0].split("/").pop() || url;
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
 }
 
 function splitExt(name: string): [string, string] {

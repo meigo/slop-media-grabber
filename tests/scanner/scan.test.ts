@@ -120,3 +120,15 @@ describe("groups", () => {
     expect(found[0].group).toBe(found[1].group);
   });
 });
+
+describe("review fixes", () => {
+  it("og:image that is also in an img srcset joins the img's group", () => {
+    document.head.innerHTML = `<meta property="og:image" content="https://cdn.x.com/img.jpg?format=1500w">`;
+    document.body.innerHTML = `<img src="https://cdn.x.com/img.jpg?format=300w" srcset="https://cdn.x.com/img.jpg?format=300w 300w, https://cdn.x.com/img.jpg?format=1500w 1500w">`;
+    const found = scanDocument(document, window);
+    const g = (q: string) => found.find((f) => f.url.endsWith(q))?.group;
+    expect(g("1500w")).toBeDefined();
+    expect(g("1500w")).toBe(g("300w"));
+    expect(found.find((f) => f.url.endsWith("1500w"))?.width).toBe(1500);
+  });
+});

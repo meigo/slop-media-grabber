@@ -6,7 +6,7 @@ export const item = (over: Partial<MediaItem> = {}): MediaItem => ({
   kind: "image",
   site: "x.com",
   displayUrl: "https://x.com/a.jpg",
-  candidates: ["https://x.com/a.jpg"],
+  candidates: [over.url ?? "https://x.com/a.jpg"],
   url: "https://x.com/a.jpg",
   status: "full",
   order: 0,

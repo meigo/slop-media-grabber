@@ -4,6 +4,8 @@ import type { ScanResult } from "../shared/types";
 
 export const SOURCE_TAB_GONE =
   "Can't reach the source tab — it was closed or navigated. Click the extension button on the page again.";
+export const SOURCE_TAB_MOVED =
+  "The source tab now shows another page. Click the extension button there to grab from it.";
 
 async function run<T>(tabId: number, func: (...args: never[]) => T | Promise<T>, args: unknown[] = []): Promise<T> {
   try {
@@ -21,6 +23,10 @@ async function run<T>(tabId: number, func: (...args: never[]) => T | Promise<T>,
 
 export function scanTab(tabId: number): Promise<ScanResult> {
   return run(tabId, () => globalThis.__cmdScan());
+}
+
+export function tabUrl(tabId: number): Promise<string> {
+  return run(tabId, () => location.href);
 }
 
 export function scrollTab(tabId: number): Promise<{ atEnd: boolean }> {

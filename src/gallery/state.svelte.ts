@@ -3,7 +3,8 @@ import { DEFAULT_FILTERS, initialSelection, visibleItems, type Filters } from ".
 import { sanitizeFolderName } from "../core/filenames";
 import { buildItems, expandItem, mergeItems } from "../core/items";
 import { LookupQueue } from "../core/lookupQueue";
-import { pageFetch, scanTab, scrollTab, SOURCE_TAB_GONE } from "../chrome/tab";
+import { pageFetch, scanTab, scrollTab, SOURCE_TAB_GONE, SOURCE_TAB_MOVED, tabUrl } from "../chrome/tab";
+import { samePage } from "../core/page";
 import { ruleById } from "../rules/index";
 import type { MediaItem } from "../shared/types";
 import { measure } from "./measure";
@@ -43,7 +44,7 @@ export class Gallery {
     try {
       const scan = await scanTab(this.tabId);
       this.page = { title: scan.title, host: scan.host, url: scan.pageUrl };
-      this.folderName = sanitizeFolderName(scan.title, scan.host || "page");
+      this.folderName = sanitizeFolderName(scan.title, scan.host);
       this.items = buildItems(scan, 0);
       for (const key of initialSelection(this.items, this.filters)) this.selected.add(key);
       this.queueMeasure(this.items);
@@ -127,7 +128,10 @@ export class Gallery {
     if (!queue) this.queues.set(rule.id, (queue = new LookupQueue(rule.lookupConcurrency ?? 2, rule.lookupDelayMs ?? 500)));
     this.update(key, { status: "resolving" });
     try {
-      const resolved = await queue.add(() => rule.lookup!(postUrl, (u, h) => pageFetch(this.tabId, u, h)));
+      const resolved = await queue.add(async () => {
+        await this.ensureSamePage();
+        return rule.lookup!(postUrl, (u, h) => pageFetch(this.tabId, u, h));
+      });
       if (!resolved.length) throw new Error("nothing found in the post");
       const wasSelected = this.selected.has(key);
       const before = new Set(this.items.map((i) => i.key));
@@ -138,7 +142,7 @@ export class Gallery {
       this.queueMeasure(fresh);
     } catch (e) {
       this.update(key, { status: "failed" });
-      if (message(e) === SOURCE_TAB_GONE) this.error = SOURCE_TAB_GONE;
+      if (message(e) === SOURCE_TAB_GONE || message(e) === SOURCE_TAB_MOVED) this.error = message(e);
     }
   }
 
@@ -150,17 +154,28 @@ export class Gallery {
     this.filters = { ...this.filters, ...patch };
   }
 
+  /** With "all sites" granted, scripting keeps working after the tab navigates: refuse to mix in another page. */
+  private async ensureSamePage(): Promise<void> {
+    if (!samePage(await tabUrl(this.tabId), this.page.url)) throw new Error(SOURCE_TAB_MOVED);
+  }
+
   async loadMore(): Promise<void> {
     if (this.loadingMore) return;
     this.loadingMore = true;
     this.stopRequested = false;
     this.error = null;
     let quietScans = 0;
+    const self = await chrome.tabs.getCurrent();
     try {
+      await this.ensureSamePage();
+      // A hidden tab doesn't render, so lazy loading (IntersectionObserver, loading="lazy") never fires there.
+      // Show the source tab while scrolling, then come back.
+      await chrome.tabs.update(this.tabId, { active: true });
       for (let step = 0; step < LOAD_MORE_MAX_STEPS && !this.stopRequested; step++) {
         const { atEnd } = await scrollTab(this.tabId);
         const count = this.items.length;
         const scan = await scanTab(this.tabId);
+        if (!samePage(scan.pageUrl, this.page.url)) throw new Error(SOURCE_TAB_MOVED);
         this.addItems(buildItems(scan, this.nextOrder()));
         quietScans = this.items.length === count ? quietScans + 1 : 0;
         if (atEnd || quietScans >= 2) break;
@@ -169,6 +184,7 @@ export class Gallery {
       this.error = message(e);
     } finally {
       this.loadingMore = false;
+      if (self?.id !== undefined) await chrome.tabs.update(self.id, { active: true }).catch(() => {});
     }
   }
 

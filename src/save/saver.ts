@@ -1,4 +1,4 @@
-import { fileNameFor, uniqueName } from "../core/filenames";
+import { fileNameFor, sanitizeFolderName, uniqueName } from "../core/filenames";
 import type { MediaItem } from "../shared/types";
 import { createUniqueDir, existingNames, writeFile } from "./fsTarget";
 
@@ -25,6 +25,21 @@ async function pool<T>(items: T[], limit: number, job: (item: T, index: number) 
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
+/** item.url is only a guess until it has been measured (e.g. ArtStation 4k): try each candidate until one works. */
+async function fetchFirst(fetchFn: typeof fetch, urls: string[]): Promise<{ res: Response; url: string }> {
+  let error: unknown = null;
+  for (const url of [...new Set(urls)]) {
+    try {
+      const res = await fetchFn(url, { credentials: "omit" });
+      if (res.ok) return { res, url };
+      error ??= new Error(`HTTP ${res.status}`);
+    } catch (e) {
+      error ??= e;
+    }
+  }
+  throw error;
+}
+
 export async function saveToFolder(
   items: MediaItem[],
   root: FileSystemDirectoryHandle,
@@ -33,17 +48,16 @@ export async function saveToFolder(
   onProgress: (p: SaveProgress) => void,
   opts: { concurrency?: number; dir?: FileSystemDirectoryHandle } = {},
 ): Promise<SaveProgress> {
-  const dir = opts.dir ?? (await createUniqueDir(root, folderName));
+  const dir = opts.dir ?? (await createUniqueDir(root, sanitizeFolderName(folderName, "Media")));
   const taken = await existingNames(dir);
   const progress: SaveProgress = { done: 0, total: items.length, failed: [], folderName: dir.name };
   onProgress(progress);
 
   await pool(items, opts.concurrency ?? 4, async (item, i) => {
     try {
-      const res = await fetchFn(item.url, { credentials: "omit" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const { res, url } = await fetchFirst(fetchFn, [item.url, ...item.candidates]);
       const blob = await res.blob();
-      const name = uniqueName(fileNameFor(item, i + 1, res.headers.get("content-type") ?? blob.type), taken);
+      const name = uniqueName(fileNameFor({ ...item, url }, i + 1, res.headers.get("content-type") ?? blob.type), taken);
       await writeFile(dir, name, blob);
     } catch (e) {
       progress.failed.push({ key: item.key, error: message(e) });
@@ -59,14 +73,19 @@ export async function saveToDownloads(
   folderName: string,
   download: typeof chrome.downloads.download,
   onProgress: (p: SaveProgress) => void,
+  /** Resolves when the download ends: null if it completed, else Chrome's interrupt reason. */
+  waitForEnd: (id: number) => Promise<string | null> = async () => null,
 ): Promise<SaveProgress> {
   const taken = new Set<string>();
+  folderName = sanitizeFolderName(folderName, "Media");
   const progress: SaveProgress = { done: 0, total: items.length, failed: [], folderName };
   onProgress(progress);
   for (const [i, item] of items.entries()) {
     try {
       const name = uniqueName(fileNameFor(item, i + 1), taken);
-      await download({ url: item.url, filename: `Slop Refs/${folderName}/${name}`, conflictAction: "uniquify" });
+      const id = await download({ url: item.url, filename: `Slop Refs/${folderName}/${name}`, conflictAction: "uniquify" });
+      const interrupted = await waitForEnd(id);
+      if (interrupted) throw new Error(interrupted);
     } catch (e) {
       progress.failed.push({ key: item.key, error: message(e) });
     }

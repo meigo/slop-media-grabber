@@ -123,3 +123,43 @@ describe("saveToDownloads", () => {
     expect(result.failed).toEqual([{ key: "z", error: "Invalid URL" }]);
   });
 });
+
+describe("review fixes", () => {
+  it("falls back to the next candidate when the chosen url fails", async () => {
+    const root = new FakeDir("root");
+    const fetchFn = vi.fn(async (url: string | URL | Request) =>
+      String(url).includes("/4k/") ? new Response("no", { status: 404 }) : new Response(new Blob(["ok"]), { headers: { "content-type": "image/jpeg" } }),
+    );
+    const it4k = item({ url: "https://x.com/4k/a.jpg", candidates: ["https://x.com/4k/a.jpg", "https://x.com/large/a.jpg"] });
+    const result = await saveToFolder([it4k], asHandle(root), "Ref", fetchFn, () => {});
+    expect(result.failed).toEqual([]);
+    expect(((await root.getDirectoryHandle("Ref")) as FakeDir).files()).toEqual(["a.jpg"]);
+  });
+
+  it("sanitises the folder name it is given", async () => {
+    const root = new FakeDir("root");
+    const result = await saveToFolder([item()], asHandle(root), "a/b: c", okFetch(), () => {});
+    expect(result.folderName).toBe("a-b- c");
+  });
+
+  it("downloads mode sanitises the folder name", async () => {
+    const calls: chrome.downloads.DownloadOptions[] = [];
+    const download = vi.fn(async (o: chrome.downloads.DownloadOptions) => (calls.push(o), 1));
+    await saveToDownloads([item()], "localhost:5173", download as unknown as typeof chrome.downloads.download, () => {});
+    expect(calls[0].filename).toBe("Slop Refs/localhost-5173/a.jpg");
+  });
+
+  it("downloads mode reports a download that is interrupted after it started", async () => {
+    const download = vi.fn(async () => 7);
+    const waitForEnd = vi.fn(async (id: number) => (id === 7 ? "NETWORK_FAILED" : null));
+    const result = await saveToDownloads(
+      [item({ key: "z" })],
+      "Ref",
+      download as unknown as typeof chrome.downloads.download,
+      () => {},
+      waitForEnd,
+    );
+    expect(waitForEnd).toHaveBeenCalledWith(7);
+    expect(result.failed).toEqual([{ key: "z", error: "NETWORK_FAILED" }]);
+  });
+});

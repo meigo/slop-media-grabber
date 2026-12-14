@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayName } from "../core/filenames";
   import type { MediaItem } from "../shared/types";
 
   let {
@@ -8,7 +9,7 @@
     onretry,
   }: { item: MediaItem; selected: boolean; ontoggle: (shift: boolean) => void; onretry: () => void } = $props();
 
-  const fileName = $derived(item.url.startsWith("data:") ? "inline SVG" : decodeURIComponent(item.url.split("?")[0].split("/").pop() || item.url));
+  const fileName = $derived(displayName(item.url));
 </script>
 
 <div

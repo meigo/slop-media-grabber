@@ -9,6 +9,29 @@ export type SaveStep = "pickRoot" | "allowSites" | "allowFolder" | "ready";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+const download = (o: chrome.downloads.DownloadOptions) => chrome.downloads.download(o);
+
+/** Resolves when download `id` completes (null) or is interrupted (its reason). */
+function waitForDownload(id: number): Promise<string | null> {
+  return new Promise((resolve) => {
+    const finish = (r: string | null) => {
+      chrome.downloads.onChanged.removeListener(onChanged);
+      resolve(r);
+    };
+    const onChanged = (d: chrome.downloads.DownloadDelta) => {
+      if (d.id !== id) return;
+      if (d.state?.current === "complete") finish(null);
+      else if (d.state?.current === "interrupted") finish(d.error?.current ?? "interrupted");
+    };
+    chrome.downloads.onChanged.addListener(onChanged);
+    // It may already have ended before the listener was added.
+    void chrome.downloads.search({ id }).then(([d]) => {
+      if (d?.state === "complete") finish(null);
+      else if (d?.state === "interrupted") finish(d.error ?? "interrupted");
+    });
+  });
+}
+
 export class SaveFlow {
   root = $state<FileSystemDirectoryHandle | null>(null);
   sitesAllowed = $state(false);
@@ -78,9 +101,9 @@ export class SaveFlow {
     try {
       if (this.downloadsMode) {
         this.lastDir = null;
-        await saveToDownloads(items, folderName, chrome.downloads.download, onProgress);
+        await saveToDownloads(items, folderName, download, onProgress, waitForDownload);
       } else if (this.root) {
-        const result = await saveToFolder(items, this.root, folderName, fetch, onProgress);
+        const result = await saveToFolder(items, this.root, folderName, (u, o) => fetch(u, o), onProgress);
         this.lastDir = await this.root.getDirectoryHandle(result.folderName);
       }
     } catch (e) {
@@ -102,9 +125,9 @@ export class SaveFlow {
     const onProgress = (p: SaveProgress) => (this.progress = { ...p, failed: [...p.failed] });
     try {
       if (this.downloadsMode || !this.lastDir || !this.root) {
-        await saveToDownloads(items, folderName, chrome.downloads.download, onProgress);
+        await saveToDownloads(items, folderName, download, onProgress, waitForDownload);
       } else {
-        await saveToFolder(items, this.root, folderName, fetch, onProgress, { dir: this.lastDir });
+        await saveToFolder(items, this.root, folderName, (u, o) => fetch(u, o), onProgress, { dir: this.lastDir });
       }
       this.lastItems = items;
     } catch (e) {

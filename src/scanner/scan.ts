@@ -79,6 +79,8 @@ export function scanDocument(doc: Document, win: Window): FoundMedia[] {
     if (existing) {
       existing.width ??= extra.width;
       existing.height ??= extra.height;
+      // e.g. og:image (no element) that is also one of an img's srcset sizes: it belongs to that img.
+      if (existing.group === undefined && extra.group !== undefined) existing.group = extra.group;
       return;
     }
     const item: FoundMedia = { url, kind, source, ...extra };

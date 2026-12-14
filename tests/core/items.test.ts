@@ -127,3 +127,19 @@ describe("expandItem", () => {
     expect(items[1]).toMatchObject({ url: "https://x.com/3-big.jpg", status: "full" });
   });
 });
+
+describe("review fixes", () => {
+  it("a looked-up thumbnail seen again by Load more merges into its first file, not a new tile", () => {
+    registerRule({
+      id: "stub",
+      matches: (h) => h === "stub.com",
+      rewrite: (found) => ({ key: "cover:" + found.url, candidates: [found.url], full: false, postUrl: "https://stub.com/p/1" }),
+    });
+    const s = scan([img("https://stub.com/cover.jpg")], "stub.com");
+    let items = buildItems(s, 0);
+    items = expandItem(items, items[0].key, [{ key: "img:1", kind: "image", candidates: ["https://stub.com/1.jpg"] }], "stub");
+    const again = mergeItems(items, buildItems(s, 5));
+    expect(again.map((i) => i.key)).toEqual(["img:1"]);
+    expect(again[0].status).toBe("full");
+  });
+});
