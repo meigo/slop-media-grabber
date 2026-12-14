@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fileType } from "../core/filenames";
+  import { tick } from "svelte";
   import { neighbour } from "../core/nav";
   import type { Gallery } from "./state.svelte";
 
@@ -14,11 +15,31 @@
 
   let actualSize = $state(false);
   let failed = $state(false);
+  let scroller = $state<HTMLDivElement>();
   $effect(() => {
     void key;
     actualSize = false;
     failed = false;
   });
+
+  // Previewing a thumbnail fetches its full-size file (the lookup ticking would do), without ticking it.
+  $effect(() => {
+    if (item && item.status === "thumb" && item.postUrl) void g.resolve(item.key);
+  });
+
+  /** Toggles fit / 100%, keeping the clicked point under the cursor. */
+  async function zoom(e: MouseEvent) {
+    const img = e.currentTarget as HTMLImageElement;
+    const r = img.getBoundingClientRect();
+    const fx = (e.clientX - r.left) / r.width;
+    const fy = (e.clientY - r.top) / r.height;
+    actualSize = !actualSize;
+    await tick();
+    if (!actualSize || !scroller) return;
+    const after = img.getBoundingClientRect();
+    scroller.scrollLeft += after.left + fx * after.width - e.clientX;
+    scroller.scrollTop += after.top + fy * after.height - e.clientY;
+  }
 
   function step(dir: number) {
     if (!g.lightbox) return;
@@ -67,14 +88,16 @@
     </div>
 
     <div class="relative min-h-0 flex-1">
-      <div class="h-full w-full overflow-auto {actualSize ? '' : 'flex items-center justify-center'}">
+      <div class="h-full w-full overflow-auto" bind:this={scroller}>
+        <!-- min-size full + fit-content: centred when smaller than the window, scrollable when larger. -->
+        <div class="flex min-h-full min-w-full items-center justify-center {actualSize ? 'h-max w-max' : 'h-full w-full'}">
         {#if item.kind === "image"}
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
           <img
             src={failed ? item.displayUrl : item.url}
             alt=""
             class={actualSize ? "max-w-none cursor-zoom-out" : "max-h-full max-w-full cursor-zoom-in object-contain"}
-            onclick={() => (actualSize = !actualSize)}
+            onclick={zoom}
             onerror={() => (failed = true)}
           />
         {:else if item.kind === "video"}
@@ -83,6 +106,7 @@
         {:else}
           <audio src={item.url} controls></audio>
         {/if}
+        </div>
       </div>
       {#if index > 0}
         <button class="absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-black/60 px-3 py-2 text-2xl hover:bg-black/80" aria-label="Previous" onclick={() => step(-1)}>‹</button>
