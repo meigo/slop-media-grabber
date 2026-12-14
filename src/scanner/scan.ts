@@ -139,11 +139,16 @@ export function scanDocument(doc: Document, win: Window): FoundMedia[] {
 
   for (const svg of doc.querySelectorAll("svg")) {
     if (svg.parentElement?.closest("svg")) continue;
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    // Mostly UI icons. Skip ones that aren't drawn (no size) and ones that only point into a sprite sheet:
+    // saved on their own, both are empty.
     const rect = svg.getBoundingClientRect();
     const w = Number(svg.getAttribute("width")) || Math.round(rect.width);
     const h = Number(svg.getAttribute("height")) || Math.round(rect.height);
+    if (!w || !h) continue;
+    const drawn = [...svg.children].filter((c) => !["title", "desc", "defs", "style", "metadata"].includes(c.tagName.toLowerCase()));
+    if (drawn.every((c) => c.tagName.toLowerCase() === "use" && /^#/.test(c.getAttribute("href") ?? c.getAttribute("xlink:href") ?? ""))) continue;
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(clone.outerHTML);
     add(url, "image", "svg", svg, size(w, h));
   }

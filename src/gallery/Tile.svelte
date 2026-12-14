@@ -33,7 +33,8 @@
   }}
   title={fileName}
 >
-  <div class="flex aspect-square items-center justify-center overflow-hidden bg-neutral-950">
+  <!-- SVGs usually have no background and dark strokes: show them on light grey. -->
+  <div class="flex aspect-square items-center justify-center overflow-hidden {type === 'SVG' ? 'bg-neutral-300' : 'bg-neutral-950'}">
     {#if item.kind !== "audio" && !preview}
       <span class="text-xs text-neutral-500">no preview</span>
     {:else if item.kind === "image"}

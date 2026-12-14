@@ -132,3 +132,16 @@ describe("review fixes", () => {
     expect(found.find((f) => f.url.endsWith("1500w"))?.width).toBe(1500);
   });
 });
+
+describe("inline svg icons", () => {
+  it("an svg with no size (not drawn) is skipped", () => {
+    expect(scan(`<svg viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>`)).toEqual([]);
+  });
+  it("an svg that only references a sprite is skipped", () => {
+    expect(scan(`<svg width="300" height="300"><use href="#icon-heart"></use></svg>`)).toEqual([]);
+  });
+  it("a sized icon keeps its size so the min-size filter can hide it", () => {
+    const [icon] = scan(`<svg width="20" height="20" viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>`);
+    expect(icon).toMatchObject({ width: 20, height: 20 });
+  });
+});
