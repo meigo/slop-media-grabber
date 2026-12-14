@@ -40,7 +40,10 @@
       >
     {/if}
 
-    <label class="flex items-center gap-1.5 text-neutral-400">
+    <label
+      class="flex items-center gap-1.5 text-neutral-400"
+      title={'Saves to Downloads/Slop Refs. Needs Chrome\'s "Ask where to save each file before downloading" off (Settings ▸ Downloads), or Chrome asks for every file.'}
+    >
       <input type="checkbox" checked={flow.downloadsMode} onchange={(e) => flow.setDownloadsMode(e.currentTarget.checked)} />
       Downloads mode
     </label>

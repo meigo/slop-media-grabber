@@ -46,16 +46,18 @@ Each step is its own click, because Chrome only shows these prompts in response 
 cannot tell whether the folder already exists, so grabbing a page twice may put both sets in one folder
 (files are never overwritten).
 
-Downloads mode and Chrome's **Settings ▸ Downloads ▸ "Ask where to save each file before downloading"**:
-with that setting on, Chrome opens a save dialog for every file. The extension asks Chrome not to
-(`saveAs: false`); if you still get a dialog per file, turn that setting off, or use folder mode.
+**Downloads mode needs Chrome's "Ask where to save each file before downloading" turned off**
+(Settings ▸ Downloads). With it on, Chrome opens a save dialog for every file, and an extension can't
+override that (it passes `saveAs: false`, which Chrome ignores while the setting is on; checked
+2026-12-14). Folder mode isn't affected by that setting.
 
 ## Troubleshooting
 
 - **"Can't open this folder … because it contains system files"** when choosing the folder: Chrome
   doesn't allow some folders themselves to be picked, such as your home folder and `Library`. Make a
   folder inside one, e.g. `Pictures/Refs` (the picker has a **New Folder** button), and pick that.
-- **A save dialog for every file in Downloads mode**: see the "Ask where to save each file" note above.
+- **A save dialog for every file in Downloads mode**: turn off Chrome's "Ask where to save each file
+  before downloading" (Settings ▸ Downloads), or use folder mode.
 - **Tiles that say "thumbnail only · retry"**: the lookup for the full-size file failed. The source tab
   must still be open on the same page. Site rules can also break when a site changes (see below).
 
