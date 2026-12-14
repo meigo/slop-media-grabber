@@ -87,3 +87,19 @@ export function uniqueName(name: string, taken: Set<string>): string {
   taken.add(candidate.toLowerCase());
   return candidate;
 }
+
+/** Short type label for a tile: JPG, PNG, WEBP, MP4… from the URL; the kind (IMAGE, VIDEO, AUDIO) when it can't tell. */
+export function fileType(item: MediaItem): string {
+  if (item.url.startsWith("data:image/svg+xml")) return "SVG";
+  let ext = "";
+  try {
+    const u = new URL(item.url);
+    ext = splitExt(u.pathname.slice(u.pathname.lastIndexOf("/") + 1))[1];
+    if (!MEDIA_EXT.has(ext)) ext = (u.searchParams.get("format") ?? "").toLowerCase();
+  } catch {
+    ext = "";
+  }
+  if (ext === "jpeg") ext = "jpg";
+  if (ext === "tif") ext = "tiff";
+  return MEDIA_EXT.has(ext) ? ext.toUpperCase() : item.kind.toUpperCase();
+}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { displayName } from "../core/filenames";
+  import { displayName, fileType } from "../core/filenames";
   import type { MediaItem } from "../shared/types";
 
   let {
@@ -10,6 +10,12 @@
   }: { item: MediaItem; selected: boolean; ontoggle: (shift: boolean) => void; onretry: () => void } = $props();
 
   const fileName = $derived(displayName(item.url));
+  const type = $derived(fileType(item));
+
+  // If the page's own URL won't load here (expired, hotlink-protected), try the item's other URLs.
+  const previews = $derived([...new Set(item.kind === "image" ? [item.displayUrl, item.url, ...item.candidates] : [item.url, ...item.candidates])]);
+  let failedPreviews = $state(0);
+  const preview = $derived(previews[failedPreviews]);
 </script>
 
 <div
@@ -27,12 +33,14 @@
   }}
   title={fileName}
 >
-  <div class="flex aspect-square items-center justify-center bg-neutral-950">
-    {#if item.kind === "image"}
-      <img src={item.displayUrl} alt="" loading="lazy" class="max-h-full max-w-full object-contain" />
+  <div class="flex aspect-square items-center justify-center overflow-hidden bg-neutral-950">
+    {#if item.kind !== "audio" && !preview}
+      <span class="text-xs text-neutral-500">no preview</span>
+    {:else if item.kind === "image"}
+      <img src={preview} alt="" loading="lazy" class="h-full w-full object-contain" onerror={() => failedPreviews++} />
     {:else if item.kind === "video"}
       <!-- svelte-ignore a11y_media_has_caption -->
-      <video src={item.url} muted preload="metadata" class="max-h-full max-w-full object-contain"></video>
+      <video src={preview} muted preload="metadata" class="h-full w-full object-contain" onerror={() => failedPreviews++}></video>
     {:else}
       <span class="text-3xl text-neutral-500">♪</span>
     {/if}
@@ -40,9 +48,7 @@
 
   <div class="flex items-center gap-1 px-2 py-1 text-xs text-neutral-300">
     <span class="tabular-nums">{item.width && item.height ? `${item.width}×${item.height}` : "…"}</span>
-    {#if item.kind !== "image"}
-      <span class="rounded bg-neutral-700 px-1 uppercase">{item.kind}</span>
-    {/if}
+    <span class="rounded bg-neutral-700 px-1">{type}</span>
     {#if item.status === "resolving"}
       <span class="ml-auto animate-pulse text-neutral-400">finding full size…</span>
     {:else if item.status === "thumb"}

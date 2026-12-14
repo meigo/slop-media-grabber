@@ -79,3 +79,22 @@ describe("review fixes", () => {
     expect(displayName("data:image/svg+xml,%3Csvg%3E")).toBe("inline SVG");
   });
 });
+
+describe("fileType", async () => {
+  const { fileType } = await import("../../src/core/filenames");
+  it("is the url's extension, upper-cased, jpeg as JPG", () => {
+    expect(fileType(item({ url: "https://x.com/a.png?x=1" }))).toBe("PNG");
+    expect(fileType(item({ url: "https://x.com/a.jpeg" }))).toBe("JPG");
+    expect(fileType(item({ url: "https://x.com/v.mp4", kind: "video" }))).toBe("MP4");
+  });
+  it("inline svg is SVG", () => {
+    expect(fileType(item({ url: "data:image/svg+xml;charset=utf-8,%3Csvg%3E" }))).toBe("SVG");
+  });
+  it("falls back to the kind when the url has no media extension", () => {
+    expect(fileType(item({ url: "https://x.com/img/123" }))).toBe("IMAGE");
+    expect(fileType(item({ url: "https://x.com/watch.php", kind: "video" }))).toBe("VIDEO");
+  });
+  it("reads format= hints some CDNs use", () => {
+    expect(fileType(item({ url: "https://pbs.example.com/media/abc?format=webp&name=large" }))).toBe("WEBP");
+  });
+});
