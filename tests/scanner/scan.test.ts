@@ -175,3 +175,15 @@ describe("css sprites", () => {
     expect(scan(`<span style="background-image:url('hidden.png')"></span>`)).toEqual([]);
   });
 });
+
+describe("vectorstock regression", () => {
+  it("an svg that only references an external sprite file is skipped", () => {
+    document.body.innerHTML = `<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><use href="/cache/738/global.svg#vs-search"></use></svg>`;
+    sized(document.querySelector("svg")!, 300, 300);
+    expect(scanDocument(document, window)).toEqual([]);
+  });
+  it("an svg with real shapes plus a <use> is kept", () => {
+    document.body.innerHTML = `<svg width="300" height="300"><path d="M0 0h10v10z"/><use href="#x"></use></svg>`;
+    expect(scanDocument(document, window)).toHaveLength(1);
+  });
+});

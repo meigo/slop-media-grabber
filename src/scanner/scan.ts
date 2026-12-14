@@ -151,7 +151,8 @@ export function scanDocument(doc: Document, win: Window): FoundMedia[] {
     const h = Number(svg.getAttribute("height")) || Math.round(rect.height);
     if (!w || !h) continue;
     const drawn = [...svg.children].filter((c) => !["title", "desc", "defs", "style", "metadata"].includes(c.tagName.toLowerCase()));
-    if (drawn.every((c) => c.tagName.toLowerCase() === "use" && /^#/.test(c.getAttribute("href") ?? c.getAttribute("xlink:href") ?? ""))) continue;
+    // <use> only (same-page or external sprite file): nothing left to draw once saved on its own.
+    if (drawn.every((c) => c.tagName.toLowerCase() === "use")) continue;
     const clone = svg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(clone.outerHTML);
