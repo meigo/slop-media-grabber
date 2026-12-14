@@ -83,7 +83,7 @@ export async function saveToDownloads(
   for (const [i, item] of items.entries()) {
     try {
       const name = uniqueName(fileNameFor(item, i + 1), taken);
-      const id = await download({ url: item.url, filename: `Slop Refs/${folderName}/${name}`, conflictAction: "uniquify" });
+      const id = await download({ url: item.url, filename: `Slop Refs/${folderName}/${name}`, conflictAction: "uniquify", saveAs: false });
       const interrupted = await waitForEnd(id);
       if (interrupted) throw new Error(interrupted);
     } catch (e) {

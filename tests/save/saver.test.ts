@@ -100,7 +100,7 @@ describe("saveToFolder", () => {
 });
 
 describe("saveToDownloads", () => {
-  it("uses the Slop Refs path and uniquify", async () => {
+  it("uses the Slop Refs path and uniquify, and never asks where to save (even with Chrome's ask-each-time setting on)", async () => {
     const calls: chrome.downloads.DownloadOptions[] = [];
     const download = vi.fn(async (o: chrome.downloads.DownloadOptions) => {
       calls.push(o);
@@ -109,8 +109,8 @@ describe("saveToDownloads", () => {
     const items = [item({ key: "1", url: "https://x.com/1/a.jpg" }), item({ key: "2", url: "https://x.com/2/a.jpg" })];
     const result = await saveToDownloads(items, "Ref", download as unknown as typeof chrome.downloads.download, () => {});
     expect(calls).toEqual([
-      { url: "https://x.com/1/a.jpg", filename: "Slop Refs/Ref/a.jpg", conflictAction: "uniquify" },
-      { url: "https://x.com/2/a.jpg", filename: "Slop Refs/Ref/a (2).jpg", conflictAction: "uniquify" },
+      { url: "https://x.com/1/a.jpg", filename: "Slop Refs/Ref/a.jpg", conflictAction: "uniquify", saveAs: false },
+      { url: "https://x.com/2/a.jpg", filename: "Slop Refs/Ref/a (2).jpg", conflictAction: "uniquify", saveAs: false },
     ]);
     expect(result).toMatchObject({ done: 2, failed: [] });
   });
