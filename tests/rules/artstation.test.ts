@@ -1,11 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { artstation } from "../../src/rules/artstation";
 import type { FoundMedia } from "../../src/shared/types";
+import fixture from "../fixtures/artstation/project.json?raw";
 
 const f = (url: string, extra: Partial<FoundMedia> = {}): FoundMedia => ({ url, kind: "image", source: "img", ...extra });
-const fixture = readFileSync(join(import.meta.dirname, "../fixtures/artstation/project.json"), "utf8");
 
 describe("artstation rule", () => {
   it("matches artstation hosts", () => {
