@@ -5,6 +5,8 @@ looking at. Click the toolbar button: a gallery tab opens with every picture on 
 picture at the largest size found. Tick what you want, and it is saved into a new folder named after the
 page.
 
+![The gallery tab, showing the photos found on a page with five of them ticked](docs/screenshot.jpg)
+
 Streamed video (YouTube, Vimeo, X) is not handled.
 
 ## Install
