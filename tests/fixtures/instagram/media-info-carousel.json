@@ -1,0 +1,34 @@
+{
+  "_note": "HAND-WRITTEN from the known shape of https://www.instagram.com/api/v1/media/<id>/info/ (2026-12-14); no logged-in browser was available to capture a real one. Verify against a real response and replace.",
+  "num_results": 1,
+  "status": "ok",
+  "items": [
+    {
+      "id": "3300000000000000001_123",
+      "code": "C0abcDEF123",
+      "media_type": 8,
+      "carousel_media": [
+        {
+          "media_type": 1,
+          "image_versions2": {
+            "candidates": [
+              { "url": "https://scontent-ams2-1.cdninstagram.com/v/t51.29350-15/111_n.jpg?stp=dst-jpg_e35_p640x640&_nc_ht=x", "width": 640, "height": 800 },
+              { "url": "https://scontent-ams2-1.cdninstagram.com/v/t51.29350-15/111_n.jpg?stp=dst-jpg_e35&_nc_ht=x", "width": 1440, "height": 1800 },
+              { "url": "https://scontent-ams2-1.cdninstagram.com/v/t51.29350-15/111_n.jpg?stp=dst-jpg_e35_s320x320&_nc_ht=x", "width": 320, "height": 400 }
+            ]
+          }
+        },
+        {
+          "media_type": 2,
+          "image_versions2": {
+            "candidates": [{ "url": "https://scontent-ams2-1.cdninstagram.com/v/t51.29350-15/222_n.jpg?stp=dst-jpg&_nc_ht=x", "width": 1080, "height": 1920 }]
+          },
+          "video_versions": [
+            { "type": 101, "url": "https://scontent-ams2-1.cdninstagram.com/o1/v/t16/f2/m86/333.mp4?efg=low", "width": 480, "height": 854 },
+            { "type": 103, "url": "https://scontent-ams2-1.cdninstagram.com/o1/v/t16/f2/m86/333.mp4?efg=high", "width": 1080, "height": 1920 }
+          ]
+        }
+      ]
+    }
+  ]
+}

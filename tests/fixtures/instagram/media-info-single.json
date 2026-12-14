@@ -1,0 +1,14 @@
+{
+  "_note": "HAND-WRITTEN, see media-info-carousel.json.",
+  "items": [
+    {
+      "media_type": 1,
+      "image_versions2": {
+        "candidates": [
+          { "url": "https://instagram.fams2-1.fna.fbcdn.net/v/t51.29350-15/444_n.jpg?stp=dst-jpg_e35&_nc_ht=x", "width": 1080, "height": 1350 },
+          { "url": "https://instagram.fams2-1.fna.fbcdn.net/v/t51.29350-15/444_n.jpg?stp=dst-jpg_e35_p480x480&_nc_ht=x", "width": 480, "height": 600 }
+        ]
+      }
+    }
+  ]
+}
