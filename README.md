@@ -7,7 +7,15 @@ page.
 
 Streamed video (YouTube, Vimeo, X) is not handled.
 
-## Build and install
+## Install
+
+**Download:** get `slop-media-grabber-<version>.zip` from the
+[latest release](https://github.com/meigo/slop-media-grabber/releases/latest) and unzip it. In Chrome,
+open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the unzipped
+`slop-media-grabber` folder. To update, unzip the new version over it and click the reload icon on the
+extension's card.
+
+**From source:**
 
 ```sh
 npm install
