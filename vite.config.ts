@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 export default defineConfig({
   root: "src",
   publicDir: resolve(import.meta.dirname, "public"),
-  plugins: [svelte(), tailwindcss()],
+  plugins: [svelte({ configFile: resolve(import.meta.dirname, "svelte.config.js") }), tailwindcss()],
   build: {
     outDir: resolve(import.meta.dirname, "dist"),
     emptyOutDir: true,

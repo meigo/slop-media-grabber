@@ -1,0 +1,47 @@
+{
+  "_note": "HAND-WRITTEN from the known shape of https://www.artstation.com/projects/<hash>.json (2026-12-14); Cloudflare blocked capturing a live copy. Verify against a real response and replace.",
+  "id": 1234567,
+  "hash_id": "AbCd12",
+  "title": "Example project",
+  "permalink": "https://www.artstation.com/artwork/AbCd12",
+  "cover_url": "https://cdna.artstation.com/p/assets/covers/images/012/345/670/smaller_square/example.jpg?1700000000",
+  "assets": [
+    {
+      "id": 1,
+      "asset_type": "image",
+      "has_image": true,
+      "image_url": "https://cdna.artstation.com/p/assets/images/images/012/345/678/large/example-1.jpg?1700000000",
+      "width": 1920,
+      "height": 1080,
+      "position": 0
+    },
+    {
+      "id": 2,
+      "asset_type": "image",
+      "has_image": true,
+      "image_url": "https://cdnb.artstation.com/p/assets/images/images/012/345/679/large/example-2.png?1700000001",
+      "width": 1600,
+      "height": 2000,
+      "position": 1
+    },
+    {
+      "id": 3,
+      "asset_type": "video_clip",
+      "has_image": true,
+      "image_url": "https://cdna.artstation.com/p/assets/video_clips/images/012/345/680/large/example-3.jpg?1700000002",
+      "width": 1280,
+      "height": 720,
+      "player_embedded": "<iframe src=\"https://www.artstation.com/api/v2/animation/video_clips/3/player\"></iframe>",
+      "position": 2
+    },
+    {
+      "id": 4,
+      "asset_type": "cover",
+      "has_image": true,
+      "image_url": "https://cdna.artstation.com/p/assets/covers/images/012/345/670/large/example.jpg?1700000000",
+      "width": 920,
+      "height": 920,
+      "position": 3
+    }
+  ]
+}
