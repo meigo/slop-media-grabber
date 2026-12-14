@@ -25,6 +25,7 @@ In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load 
   icons and avatars), and All / Full size / Thumbnail only.
 - **Selection:** click a tile, shift-click a range, All / None (for the tiles shown). Pictures already at
   full size start ticked. **Save** writes the ticked tiles that are shown.
+- **Tile size:** the slider in the toolbar (120–400 px, remembered).
 - **Preview:** the ⤢ button on a tile (or Enter on a focused tile) opens it large. Click the image for
   100%; ← → move through the shown tiles, Space ticks, Esc closes.
 - **Load more** scrolls the page step by step and adds what appears (infinite-scroll pages). Stop ends it.

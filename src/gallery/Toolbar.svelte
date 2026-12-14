@@ -1,7 +1,7 @@
 <script lang="ts">
   import { MIN_SIZE_OPTIONS, type ResolutionFilter } from "../core/filters";
   import type { MediaKind } from "../shared/types";
-  import type { Gallery } from "./state.svelte";
+  import { TILE_SIZE, type Gallery } from "./state.svelte";
 
   let { g }: { g: Gallery } = $props();
 
@@ -65,6 +65,20 @@
   {:else}
     <button class="rounded bg-neutral-800 px-2 py-1 hover:bg-neutral-700" onclick={() => g.loadMore()}>Load more</button>
   {/if}
+
+  <label class="flex items-center gap-1.5 text-neutral-400" title="Tile size">
+    <span class="text-xs">▫</span>
+    <input
+      type="range"
+      class="w-24 accent-violet-400"
+      min={TILE_SIZE.min}
+      max={TILE_SIZE.max}
+      step="20"
+      value={g.tileSize}
+      oninput={(e) => g.setTileSize(Number(e.currentTarget.value))}
+    />
+    <span class="text-base">◻</span>
+  </label>
 
   <div class="ml-auto flex items-center gap-3 text-neutral-400">
     <span>{g.items.length} found · {hidden} hidden by filters · {selectedVisible} selected</span>

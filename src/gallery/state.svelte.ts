@@ -11,6 +11,7 @@ import { measure } from "./measure";
 
 const MEASURE_CONCURRENCY = 6;
 const LOAD_MORE_MAX_STEPS = 20;
+export const TILE_SIZE = { min: 120, max: 400, default: 160 };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -26,6 +27,8 @@ export class Gallery {
   loadingMore = $state(false);
   /** Open preview: the item's key, and where it was in the visible list (for when it goes away). */
   lightbox = $state<{ key: string; index: number } | null>(null);
+  /** Minimum tile width in px (the grid fills the row); remembered in chrome.storage.local. */
+  tileSize = $state(TILE_SIZE.default);
 
   visible = $derived(visibleItems(this.items, this.filters));
   /** What Save writes: ticked and currently shown. */
@@ -43,6 +46,9 @@ export class Gallery {
   }
 
   async init(): Promise<void> {
+    void chrome.storage.local.get("tileSize").then(({ tileSize }) => {
+      if (typeof tileSize === "number") this.tileSize = Math.min(TILE_SIZE.max, Math.max(TILE_SIZE.min, tileSize));
+    });
     try {
       const scan = await scanTab(this.tabId);
       this.page = { title: scan.title, host: scan.host, url: scan.pageUrl };
@@ -194,6 +200,11 @@ export class Gallery {
       this.loadingMore = false;
       if (self?.id !== undefined) await chrome.tabs.update(self.id, { active: true }).catch(() => {});
     }
+  }
+
+  setTileSize(px: number): void {
+    this.tileSize = px;
+    void chrome.storage.local.set({ tileSize: px });
   }
 
   stopLoading(): void {
