@@ -94,3 +94,7 @@ with:
 ```sh
 for s in 16 48 128; do magick -background none -density 400 assets/icon.svg -trim -resize ${s}x${s} -gravity center -extent ${s}x${s} public/icons/$s.png; done
 ```
+
+## License
+
+[MIT](LICENSE)
